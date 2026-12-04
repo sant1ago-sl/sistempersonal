@@ -50,6 +50,8 @@ ENCORVADO_DESDE = 8         # grados de base (tronco a 82° del suelo o menos) p
 CABEZA_ADELANTADA = 0.45    # nariz adelantada, en troncos, de forma sostenida
 
 # Caída
+TENDIDO_CAIDA = 60          # PROTOTIPO: quien queda con el tronco a 60° o más (90° = acostado) cuenta como caída, sin importar si fue brusco
+TENDIDO_S = 1.0             # ... si se mantiene así este tiempo (después sigue la confirmación normal de CONFIRMAR_S)
 VENTANA_S = 1.5             # tiempo en el que debe ocurrir el cambio brusco
 GIRO_MIN = 40               # grados que el tronco debe tenderse dentro de la ventana
 CAIDA_CADERA_MIN = 0.45     # troncos que debe bajar la cadera dentro de la ventana
@@ -193,6 +195,7 @@ class DetectorCaidas:
         self._sospecha = 0.0
         self._erguida_desde: float | None = None
         self._erguida_verificando: float | None = None
+        self._tendido_desde: float | None = None
 
     def actualizar(self, t: float, esqueleto: Esqueleto | None, ancho: float, alto: float, confirmable: bool = True) -> Resultado:
         medidas = medir(esqueleto, ancho, alto)
@@ -211,8 +214,14 @@ class DetectorCaidas:
             self._aprender_postura_habitual(t, medidas, bruta)
 
         if self.estado == 'normal':
-            if medidas and self._cambio_brusco(medidas):
-                self.estado, self._sospecha, self._erguida_verificando = 'verificando', t, None
+            # Prototipo: acostado = caída. Se vigila también el cambio brusco, que avisa un poco antes.
+            if medidas and medidas.inclinacion >= TENDIDO_CAIDA:
+                self._tendido_desde = t if self._tendido_desde is None else self._tendido_desde
+            else:
+                self._tendido_desde = None
+            tendido = self._tendido_desde is not None and t - self._tendido_desde >= TENDIDO_S
+            if medidas and (tendido or self._cambio_brusco(medidas)):
+                self.estado, self._sospecha, self._erguida_verificando = 'verificando', self._tendido_desde if tendido else t, None
         elif self.estado == 'verificando':
             # Un cuadro suelto de pie no basta: el modelo a veces "ve" un cuerpo fantasma donde estaba la persona.
             if medidas and medidas.inclinacion < umbral_inclinado(self.base):
