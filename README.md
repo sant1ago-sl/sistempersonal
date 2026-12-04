@@ -1,24 +1,92 @@
-# SistemPersonal: MVP
+<div align="center">
 
-Monitoreo en vivo del kit (estaciones IoT y simulador médico): app del cliente, panel del equipo,
-API de ingesta, estadísticas y alertas. Requiere Node 24 o superior. No necesita `npm install`.
+<img src="docs/logo.png" alt="SistemPersonal" width="140">
 
-## Contexto y demostración
+# SistemPersonal
 
-SistemPersonal es un MVP para familias que cuidan en casa a un familiar delicado y no pueden estar con él todo el tiempo.
-Un kit de sensores y una cámara envían datos al sistema: la familia ve los signos vitales, las alertas
-preventivas y críticas, la cámara con detección de caídas y un reporte para llevar al médico. La empresa
-administra la caja, los clientes y las instalaciones, **sin acceso a datos del paciente**. Todos los datos son
-simulados y el sistema **no es un dispositivo médico**.
+**Tecnología que cuida.**
+Monitoreo del hogar para familias que cuidan a un familiar delicado: signos vitales, alertas, cámaras con detección de caídas y reporte para el médico.
 
-Videos breves de la versión web (voz sintética, ~1 min cada uno; en GitHub se abren con un clic y se reproducen en la misma página):
+![Node](https://img.shields.io/badge/Node-%E2%89%A5%2024-339933?logo=nodedotjs&logoColor=white)
+![Flutter](https://img.shields.io/badge/Flutter-Android-02569B?logo=flutter&logoColor=white)
+![Python](https://img.shields.io/badge/Python-MediaPipe-3776AB?logo=python&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-node%3Asqlite-003B57?logo=sqlite&logoColor=white)
+![Dependencias](https://img.shields.io/badge/dependencias%20del%20servidor-0-brightgreen)
+![Datos](https://img.shields.io/badge/datos-simulados-orange)
+![Estado](https://img.shields.io/badge/estado-MVP-blue)
 
-- [Demo del cliente (familia)](docs/videos/demo-cliente.mp4): signos en vivo, alarma crítica, alerta preventiva, cámara con esqueleto y caída, reporte.
-- [Demo de administración (empresa)](docs/videos/demo-admin.mp4): panel, estadísticas, nuevo cliente con orden de instalación, instalaciones y caja.
+[Demo en video](#demo-en-video) · [Características](#características) · [Arquitectura](#arquitectura) · [Inicio rápido](#inicio-rápido) · [Documentación](#estructura-del-repositorio)
 
-Los clips de caídas usados en la demo son del UR Fall Detection Dataset (CC BY-NC-SA 4.0, uso académico); ver `web/public/videos/CREDITOS.md`.
+</div>
 
-## Carpetas
+---
+
+> **Aviso:** proyecto académico (Tecsup). Todos los datos son simulados y el sistema **no es un dispositivo médico**.
+
+## Demo en video
+
+Dos recorridos de 1 minuto de la versión web (voz sintética).
+
+<table>
+<tr>
+<td width="50%" align="center">
+<b>Familia (cliente)</b><br>
+<video src="https://github.com/sant1ago-sl/sistempersonal/raw/main/docs/videos/demo-cliente.mp4" controls muted width="100%"></video>
+<a href="docs/videos/demo-cliente.mp4">Abrir el video</a>
+</td>
+<td width="50%" align="center">
+<b>Empresa (administración)</b><br>
+<video src="https://github.com/sant1ago-sl/sistempersonal/raw/main/docs/videos/demo-admin.mp4" controls muted width="100%"></video>
+<a href="docs/videos/demo-admin.mp4">Abrir el video</a>
+</td>
+</tr>
+</table>
+
+<p align="center">
+<img src="docs/img/cliente-panel.jpg" width="32%" alt="Panel del cliente">
+<img src="docs/img/cliente-caida.jpg" width="32%" alt="Alarma crítica por caída con esqueleto">
+<img src="docs/img/admin-estadisticas.jpg" width="32%" alt="Estadísticas de la empresa">
+</p>
+
+## Características
+
+| | |
+|---|---|
+| **Signos vitales en vivo** | Frecuencia cardiaca, SpO2, presión y temperatura, con alertas preventivas y críticas (sirena que respeta el volumen del usuario). |
+| **Cámaras con IA** | Esqueleto de cada persona (MediaPipe): postura, joroba, varias personas y detección de caídas con alarma inmediata. |
+| **Reporte médico** | Semana, mes o 3 meses, con gráficos y exportación a PDF o CSV. |
+| **Software de la empresa** | Caja, cobranza, clientes, estadísticas e instalaciones. **Sin acceso a datos del paciente.** |
+| **Instalación por técnico** | Órdenes, activación de los 5 equipos y suscripción de 12 cuotas al completarse. |
+| **Dos apps Android** | App de la familia y app de la empresa (administrador e instalador), en Flutter. |
+| **Privacidad por diseño** | Los permisos por rol se exigen en el servidor, no solo en las pantallas. |
+
+## Arquitectura
+
+```mermaid
+flowchart LR
+  K[Kit de sensores<br>y simulador] -->|ingesta| S[(Servidor Node<br>+ SQLite)]
+  C[Celular como cámara] -->|cuadros| S
+  S <-->|cuadros y puntos| P[Análisis de postura<br>Python + MediaPipe]
+  S --> W[Web: familia y empresa]
+  S --> A1[App Android<br>cliente]
+  S --> A2[App Android<br>empresa]
+```
+
+## Inicio rápido
+
+Requiere Node 24 o superior. El servidor no necesita `npm install`.
+
+```
+npm start      # servidor y simulador; con la base vacía carga datos de ejemplo
+npm test       # pruebas
+```
+
+Abre http://localhost:3000 (familia: `cliente@demo.pe`) o http://localhost:3000/admin (empresa: `admin@demo.pe`); contraseña `demo1234`.
+Más abajo están el detalle de cada parte, el guion de demostración y el despliegue en MonsterASP (`empaquetar-monsterasp.ps1`).
+
+---
+
+## Estructura del repositorio
 
 | Carpeta | Qué es |
 |---|---|
@@ -52,7 +120,7 @@ Desde el celular, usa la dirección que imprime `npm start` (misma red Wi-Fi).
 Está en `movil/`. Como el proyecto está en OneDrive, si la compilación falla por archivos
 bloqueados, pausa la sincronización de OneDrive mientras compilas.
 Es solo para la familia: paciente en vivo, alarma con sonido y vibración, alertas, reporte y kit.
-Usa la misma API, así que `npm start` debe estar corriendo. No muestra video de cámaras todavía.
+Usa la misma API, así que `npm start` debe estar corriendo. Incluye las cámaras (grabaciones de prueba, cámara del celular y selfie) con el esqueleto dibujado encima.
 
 1. Una sola vez: `movil\instalar-android.ps1` (hay que aceptar las licencias de Google).
 2. En el celular, activa la depuración USB y conéctalo.
@@ -146,7 +214,7 @@ El servidor guarda únicamente el último cuadro, en memoria: no graba nada.
 
 Solo funciona con `localhost` por el cable (Chrome no da la cámara en `http://` normal por Wi-Fi).
 Deja el celular fijo, con la pantalla encendida y cargando. Los botones "Simular caída" y
-"Paciente de pie" de esa tarjeta prueban la alarma: **no hay detección real de caídas en la imagen**.
+"Paciente de pie" de esa tarjeta prueban la alarma. La detección real de caídas la hace el programa de Python (siguiente sección).
 
 ## Detección de postura y caídas (Python)
 
@@ -190,7 +258,7 @@ salta la alarma crítica. "Paciente de pie" vuelve al bucle normal.
 
 - Los videos son grabaciones de prueba del UR Fall Detection Dataset, con licencia **solo no comercial**
   (ver `web/public/videos/CREDITOS.md`). Cítalo en la exposición.
-- No hay detección real: el video acompaña a un dato 1 (caída) o 0 del simulador.
+- Estos videos acompañan a un dato 1 (caída) o 0 del simulador; el análisis real con esqueleto es el de Python.
 - La alarma llega al celular solo con la app abierta y la pantalla encendida; no hay notificaciones push.
 - Las cámaras no figuran en la inversión ni en los costos del modelo financiero.
 
