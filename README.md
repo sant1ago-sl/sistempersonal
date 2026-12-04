@@ -3,6 +3,21 @@
 Monitoreo en vivo del kit (estaciones IoT y simulador médico): app del cliente, panel del equipo,
 API de ingesta, estadísticas y alertas. Requiere Node 24 o superior. No necesita `npm install`.
 
+## Contexto y demostración
+
+SistemPersonal es un MVP para familias que cuidan en casa a un familiar delicado y no pueden estar con él todo el tiempo.
+Un kit de sensores y una cámara envían datos al sistema: la familia ve los signos vitales, las alertas
+preventivas y críticas, la cámara con detección de caídas y un reporte para llevar al médico. La empresa
+administra la caja, los clientes y las instalaciones, **sin acceso a datos del paciente**. Todos los datos son
+simulados y el sistema **no es un dispositivo médico**.
+
+Videos breves de la versión web (voz sintética, ~1 min cada uno; en GitHub se abren con un clic y se reproducen en la misma página):
+
+- [Demo del cliente (familia)](docs/videos/demo-cliente.mp4): signos en vivo, alarma crítica, alerta preventiva, cámara con esqueleto y caída, reporte.
+- [Demo de administración (empresa)](docs/videos/demo-admin.mp4): panel, estadísticas, nuevo cliente con orden de instalación, instalaciones y caja.
+
+Los clips de caídas usados en la demo son del UR Fall Detection Dataset (CC BY-NC-SA 4.0, uso académico); ver `web/public/videos/CREDITOS.md`.
+
 ## Carpetas
 
 | Carpeta | Qué es |
