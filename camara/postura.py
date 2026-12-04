@@ -61,6 +61,7 @@ CANCELAR_S = 0.6            # tiempo erguida, sin interrupciones, para descartar
 RECUPERAR_S = 1.0           # tiempo erguida para dar por terminada la caída
 
 # Varias personas
+DISTANCIA_TOPE = 0.6        # con pocos cuadros por segundo la persona se mueve más entre cuadro y cuadro: el radio crece con el tiempo sin verla, hasta esto
 DISTANCIA_MAX = 0.25        # cuánto se puede mover una persona entre cuadros (fracción del cuadro) para seguir siendo la misma
 DUPLICADO_DIST = 0.06       # dos esqueletos más cerca que esto son la misma persona detectada dos veces
 OLVIDAR_S = 2.5             # una persona que deja de verse se olvida después de esto...
@@ -447,7 +448,7 @@ class SeguidorPersonas:
 
     def actualizar(self, t: float, esqueletos: list[Esqueleto], ancho: float, alto: float) -> list[Persona]:
         detecciones = sin_duplicados(esqueletos, ancho=ancho, alto=alto)
-        asignadas = self._emparejar(detecciones)
+        asignadas = self._emparejar(detecciones, t)
         usadas = set(asignadas.values())
         for i in range(len(detecciones)):
             if i not in usadas:  # persona nueva
@@ -478,15 +479,17 @@ class SeguidorPersonas:
                 del self._personas[persona.id]
         return self.personas
 
-    def _emparejar(self, detecciones: list[Esqueleto]) -> dict[int, int]:
+    def _emparejar(self, detecciones: list[Esqueleto], t: float = 0.0) -> dict[int, int]:
         """Une cada persona conocida con la detección más cercana a donde estaba (de menor a mayor distancia)."""
         pares = []
         for persona in self._personas.values():
             if persona.centro is None:
                 continue
+            # Un cuadro cada 0.2 s o menos: radio normal. Si pasó más tiempo (cuadros lentos o la perdió un instante), crece.
+            radio = min(DISTANCIA_TOPE, DISTANCIA_MAX * max(1.0, (t - persona.visto) / 0.2))
             for i, esq in enumerate(detecciones):
                 d = math.dist(persona.centro, _centro_normalizado(esq))
-                if d <= DISTANCIA_MAX:
+                if d <= radio:
                     pares.append((d, persona.id, i))
         asignadas: dict[int, int] = {}
         usadas: set[int] = set()

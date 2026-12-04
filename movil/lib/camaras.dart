@@ -539,7 +539,10 @@ class _CamaraLocalState extends State<CamaraLocal> {
   Timer? sondeo;
   int enviados = 0;
   bool conFlujo = false; // se envía el video directo (rápido) y no fotos sueltas (lentas)
-  bool convirtiendo = false;
+  // Cuadros que se están convirtiendo o enviando a la vez. Con la nube cada envío tarda medio segundo por la distancia:
+  // si se espera a que termine uno para mandar el siguiente, solo salen 2 cuadros por segundo. Con varios en paralelo salen 6 o más.
+  int cuadrosEnCurso = 0;
+  static const _maxEnCurso = 3;
   ConvertidorJpeg? convertidor; // respaldo en Dart por si el celular no deja usar el codificador nativo
   static const _canal = MethodChannel('sistempersonal/camara');
   DateTime ultimoCuadro = DateTime.fromMillisecondsSinceEpoch(0);
@@ -637,8 +640,8 @@ class _CamaraLocalState extends State<CamaraLocal> {
   /// del sensor, con la indicación de cómo girarlo: la computadora lo gira, que es instantáneo.
   void _alLlegarCuadro(CameraImage imagen) {
     final c = controlador;
-    if (convirtiendo || c == null || imagen.planes.length < 3) return;
-    convirtiendo = true;
+    if (cuadrosEnCurso >= _maxEnCurso || c == null || imagen.planes.length < 3) return;
+    cuadrosEnCurso++;
     final grados = switch (c.value.deviceOrientation) {
       DeviceOrientation.landscapeLeft => 90,
       DeviceOrientation.portraitDown => 180,
@@ -654,7 +657,7 @@ class _CamaraLocalState extends State<CamaraLocal> {
     }).catchError((Object e) {
       final texto = e is ErrorApi ? '${e.mensaje}. Reintentando…' : 'No se pudo enviar el cuadro. Reintentando…';
       if (mounted && texto != errorEnvio) setState(() => errorEnvio = texto);
-    }).whenComplete(() => convirtiendo = false);
+    }).whenComplete(() => cuadrosEnCurso--);
   }
 
   /// El JPEG y cómo girarlo para verlo derecho. Con el codificador de Android sale sin girar (el giro va en las

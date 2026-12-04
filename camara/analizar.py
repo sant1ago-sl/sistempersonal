@@ -40,6 +40,8 @@ class MedidorMovimiento:
     def agregar(self, t, cuadro_bgr):
         alto, ancho = cuadro_bgr.shape[:2]
         gris = cv2.cvtColor(cv2.resize(cuadro_bgr, (160, max(1, int(160 * alto / ancho)))), cv2.COLOR_BGR2GRAY)
+        if self._historia and self._historia[-1][1].shape != gris.shape:
+            self._historia.clear()  # cambió la imagen (otra cámara u orientación): lo anterior ya no sirve para comparar
         self._historia.append((t, gris.astype(np.float32)))
         while self._historia and t - self._historia[0][0] > 2.0:
             self._historia.popleft()
@@ -50,6 +52,8 @@ class MedidorMovimiento:
         if antes is None or not esqueleto:
             return None
         actual = self._historia[-1][1]
+        if antes[1].shape != actual.shape:
+            return None
         alto, ancho = actual.shape
         xs = [p.x for p in esqueleto.values() if p.visibilidad >= 0.5]
         ys = [p.y for p in esqueleto.values() if p.visibilidad >= 0.5]
@@ -221,6 +225,38 @@ def analizar_webcam(args, modelo):
             break
 
 
+class Descargador(threading.Thread):
+    """Pide cuadros al servidor sin parar y guarda solo el último: así la red (que en la nube tarda) no frena el análisis."""
+
+    def __init__(self, base, token):
+        super().__init__(daemon=True)
+        self.base, self.token, self.ultimo, self.estado, self.fallo, self.hora = base, token, None, 204, None, 0.0
+        self.candado = threading.Lock()
+
+    def run(self):
+        while True:
+            try:
+                estado, datos, cabeceras = pedir(f'{self.base}/api/camara-en-vivo?original=1', self.token)
+                with self.candado:
+                    self.estado = estado
+                    self.ultimo = (datos, cabeceras) if estado != 204 else None
+                    self.hora = time.monotonic()
+                self.fallo = None
+                if estado == 204:
+                    time.sleep(0.3)
+            except urllib.error.HTTPError as error:
+                self.fallo = error.code
+                time.sleep(1)
+            except (urllib.error.URLError, TimeoutError, ConnectionError):
+                self.fallo = 'sin conexión'
+                time.sleep(1)
+
+    def tomar(self):
+        """(hora de llegada, (cuadro, cabeceras)) o None."""
+        with self.candado:
+            return (self.hora, self.ultimo) if self.ultimo is not None else None
+
+
 def analizar_servidor(args, modelo):
     base = args.servidor.rstrip('/')
     _, cuerpo, _ = pedir(f'{base}/api/login', cuerpo=json.dumps({'correo': args.correo, 'clave': args.clave}).encode())
@@ -228,18 +264,36 @@ def analizar_servidor(args, modelo):
     print('Conectado. Esperando cuadros de la cámara del celular...')
     enviador = Enviador(base, token)
     enviador.start()
+    # Tres pedidos a la vez: con la nube cada uno tarda medio segundo, y de uno en uno solo llegarían 2 cuadros por segundo.
+    descargadores = [Descargador(base, token) for _ in range(3)]
+    for k, d in enumerate(descargadores):
+        d.start()
+        time.sleep(0.15 * k)
+    descargador = descargadores[0]
     seguidor, informe, medidor = SeguidorPersonas(), Informe(), MedidorMovimiento()
     inicio, sin_senal, ultimo_hash, cuadros, reporte = time.monotonic(), True, None, 0, time.monotonic()
+    hora_previa = 0.0
     while True:
         try:
-            estado, datos, cabeceras = pedir(f'{base}/api/camara-en-vivo?original=1', token)
+            if any(d.fallo in (401, 403) for d in descargadores):
+                sys.exit('El servidor rechazó la sesión. Revisa el correo y la contraseña del cliente.')
+            llegados = [x for x in (d.tomar() for d in descargadores) if x is not None]
+            nuevo = max(llegados, key=lambda x: x[0]) if llegados else None
+            if nuevo is None:
+                estado = 204
+            elif nuevo[0] <= hora_previa:  # nada más reciente que lo ya analizado (los pedidos pueden llegar desordenados)
+                time.sleep(0.02)
+                continue
+            else:
+                hora_previa = nuevo[0]
+                estado, (datos, cabeceras) = 200, nuevo[1]
             if estado == 204:
                 if not sin_senal:
                     print('Sin señal del celular')
                     seguidor.reiniciar()
                     informe = Informe()
                 sin_senal = True
-                time.sleep(0.3)
+                time.sleep(0.1)
                 continue
             sin_senal = False
             huella = hash(datos)

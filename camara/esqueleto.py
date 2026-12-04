@@ -77,6 +77,9 @@ def _recortes(ancho, alto):
     return [(0, i, lado, i + lado) for i in inicios]
 
 
+UMBRAL_LENTO_MS = 150  # más separados que esto, los cuadros ya no sirven para seguir a la persona con el modo video
+
+
 class ModeloPose:
     """Detecta a todas las personas del cuadro.
 
@@ -107,6 +110,7 @@ class ModeloPose:
         self._mejorar = mejorar
         self._mosaico = mosaico
         self._ultimo_ms = -1
+        self._vacio = False
 
     @staticmethod
     def _convertir(resultado, recorte=None, total=None):
@@ -131,8 +135,19 @@ class ModeloPose:
         alto, ancho = imagen_bgr.shape[:2]
         alargado = max(ancho, alto) / min(ancho, alto) >= 2.0  # solo cuadros muy alargados (no las fotos de celular ni el 16:9)
         if self._mosaico == 'no' or (self._mosaico == 'auto' and not alargado):
+            anterior = self._ultimo_ms
             self._ultimo_ms = max(int(milisegundos), self._ultimo_ms + 1)  # el modelo exige tiempos crecientes
-            return self._convertir(self._video.detect_for_video(self._imagen_mp(imagen_bgr), self._ultimo_ms))
+            # El modo video sigue a la persona de un cuadro al siguiente. Con pocos cuadros por segundo (mucho movimiento
+            # entre uno y otro, como en una caída) o tras no ver a nadie, ese seguimiento se pierde y no se recupera:
+            # entonces se busca a la persona desde cero en cada cuadro.
+            if self._vacio or (anterior >= 0 and self._ultimo_ms - anterior > UMBRAL_LENTO_MS):
+                if self._imagen is None:
+                    self._imagen = self._crear(vision.RunningMode.IMAGE)
+                encontrados = self._convertir(self._imagen.detect(self._imagen_mp(imagen_bgr)))
+            else:
+                encontrados = self._convertir(self._video.detect_for_video(self._imagen_mp(imagen_bgr), self._ultimo_ms))
+            self._vacio = not encontrados
+            return encontrados
 
         if self._imagen is None:
             self._imagen = self._crear(vision.RunningMode.IMAGE)
