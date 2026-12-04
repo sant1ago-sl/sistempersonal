@@ -57,6 +57,11 @@ export function tarjetaCamara(inicial, fijar, conCliente = false, alEntrar) {
 // Cámara real del celular: pide cuadros al servidor sin pausa (dos pedidos a la vez) mientras se ve en pantalla.
 // El análisis de caídas sigue siendo simulado; los botones lo prueban.
 export function tarjetaCamaraCelular({ traer, simular }) {
+  const pantallaCompleta = (e) => {
+    const marco = e.currentTarget;
+    if (document.fullscreenElement) document.exitFullscreen();
+    else marco.requestFullscreen?.().catch(() => {});
+  };
   const estado = h('span', {});
   const lienzo = h('canvas', { width: 640, height: 480, role: 'img', 'aria-label': 'Cámara del celular en vivo' });
   const etiqueta = h('span', { class: 'video-etiqueta' }, '● EN VIVO · CELULAR');
@@ -69,7 +74,7 @@ export function tarjetaCamaraCelular({ traer, simular }) {
         h('div', { class: 'icono-caja teal' }, icono('camera')),
         h('div', {}, h('h2', {}, 'Cámara del celular'), ayuda)),
       estado),
-    h('div', { class: 'video-marco' }, lienzo, etiqueta, velo),
+    h('div', { class: 'video-marco', title: 'Toca para ver en pantalla completa', onclick: pantallaCompleta }, lienzo, etiqueta, velo),
     postura,
     h('div', { class: 'escenarios' },
       h('button', { onclick: () => simular(true) }, 'Simular caída'),
