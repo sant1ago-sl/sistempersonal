@@ -11,6 +11,7 @@ persona se descartan porque nunca se mueven.
 """
 import argparse
 import json
+import os
 import queue
 import sys
 import threading
@@ -25,6 +26,7 @@ import numpy as np
 from esqueleto import CARPETA, MODELOS, ModeloPose, dibujar, enderezar
 from postura import SeguidorPersonas, peor_estado
 
+DEPURAR = os.environ.get('SP_DEPURAR') == '1'  # imprime las medidas del cuerpo cada 0.4 s, para ajustar las reglas con una prueba real
 UMBRAL_MOVIMIENTO = 2.0  # niveles de gris de cambio medio dentro del cuerpo para decir "se mueve" (el ruido de la cámara da menos de 1)
 
 
@@ -272,7 +274,7 @@ def analizar_servidor(args, modelo):
     descargador = descargadores[0]
     seguidor, informe, medidor = SeguidorPersonas(), Informe(), MedidorMovimiento()
     inicio, sin_senal, ultimo_hash, cuadros, reporte = time.monotonic(), True, None, 0, time.monotonic()
-    hora_previa = 0.0
+    hora_previa, ultimo_depurado = 0.0, 0.0
     while True:
         try:
             if any(d.fallo in (401, 403) for d in descargadores):
@@ -311,6 +313,12 @@ def analizar_servidor(args, modelo):
             medir_movimiento(medidor, seguidor, t)
             personas = seguidor.visibles
             informe.avisar(t, personas)
+            if DEPURAR and t - ultimo_depurado >= 0.4:
+                ultimo_depurado = t
+                for p in personas:
+                    m = p.resultado.medidas if p.resultado else None
+                    if m:
+                        print(f'  [{t:6.1f}] P{p.id} inclinación {m.inclinacion:.0f}° cadera_y {m.cadera_y:.2f} tronco {m.tronco:.0f}px {p.resultado.estado}')
             postura, estado_global, cantidad = resumen(personas)
             enviador.mandar(
                 datos_puntos(personas, ancho, alto),

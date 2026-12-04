@@ -52,8 +52,8 @@ CABEZA_ADELANTADA = 0.45    # nariz adelantada, en troncos, de forma sostenida
 # Caída
 VENTANA_S = 1.5             # tiempo en el que debe ocurrir el cambio brusco
 GIRO_MIN = 40               # grados que el tronco debe tenderse dentro de la ventana
-CAIDA_CADERA_MIN = 0.6      # troncos que debe bajar la cadera dentro de la ventana
-CAIDA_INCLINACION_MIN = 45  # el tronco debe quedar al menos así de tendido (a pocos cuadros por segundo no llega a 55)
+CAIDA_CADERA_MIN = 0.45     # troncos que debe bajar la cadera dentro de la ventana
+CAIDA_INCLINACION_MIN = 42  # el tronco debe quedar al menos así de tendido (a pocos cuadros por segundo no llega a 55)
 CAIDA_SOBRE_BASE = 30       # ... y al menos esto por encima de su postura habitual
 CAIDA_INCLINACION_TOPE = 60
 CONFIRMAR_S = 2.0           # tiempo tendida (o sin verse) para confirmar la caída
