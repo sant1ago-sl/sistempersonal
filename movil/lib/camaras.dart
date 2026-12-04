@@ -553,13 +553,22 @@ class _CamaraLocalState extends State<CamaraLocal> {
     _abrir();
   }
 
+  /// True si el servidor está en esta computadora (cable) o en la red de la casa; false si está en internet.
+  bool get _servidorLocal {
+    final host = Uri.tryParse(widget.api.base)?.host ?? '';
+    return host == 'localhost' || host.startsWith('127.') || host.startsWith('10.') || host.startsWith('192.168.') ||
+        RegExp(r'^172\.(1[6-9]|2\d|3[01])\.').hasMatch(host);
+  }
+
   Future<void> _abrir() async {
     try {
       if (camaras.isEmpty) camaras = await availableCameras();
       if (camaras.isEmpty) throw CameraException('sin_camara', 'Este celular no tiene cámara disponible.');
       final lado = frontal ? CameraLensDirection.front : CameraLensDirection.back;
       final elegida = camaras.firstWhere((c) => c.lensDirection == lado, orElse: () => camaras.first);
-      final nuevo = CameraController(elegida, ResolutionPreset.high, enableAudio: false); // 720p: se ve mejor y de más lejos
+      // En la red de la casa (o por cable) sobra velocidad: 720p, que se ve de más lejos. Por internet cada cuadro tiene que
+      // subir a la nube, y a 720p llegaban solo 2 por segundo: se baja a 480p, que pesa casi la mitad.
+      final nuevo = CameraController(elegida, _servidorLocal ? ResolutionPreset.high : ResolutionPreset.medium, enableAudio: false);
       await nuevo.initialize();
       if (!mounted) {
         await nuevo.dispose();
@@ -666,7 +675,7 @@ class _CamaraLocalState extends State<CamaraLocal> {
     try {
       final bytes = await _canal.invokeMethod<Uint8List>('jpeg', {
         'ancho': imagen.width, 'alto': imagen.height, 'y': p[0].bytes, 'u': p[1].bytes, 'v': p[2].bytes,
-        'filaY': p[0].bytesPerRow, 'filaUv': p[1].bytesPerRow, 'pasoUv': p[1].bytesPerPixel ?? 1, 'calidad': 65,
+        'filaY': p[0].bytesPerRow, 'filaUv': p[1].bytesPerRow, 'pasoUv': p[1].bytesPerPixel ?? 1, 'calidad': _servidorLocal ? 65 : 55,
       });
       if (bytes != null) return (jpeg: bytes, rotacion: rotacion, espejo: frontal);
     } catch (_) {
