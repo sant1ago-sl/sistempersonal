@@ -5,9 +5,11 @@ import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
+import 'package:google_mlkit_pose_detection/google_mlkit_pose_detection.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
 import 'api.dart';
+import 'caida.dart';
 import 'comun.dart';
 import 'video.dart';
 
@@ -329,27 +331,12 @@ class _PersonaPuntos {
   final int? angulo;
   final bool encorvado;
   final Map<String, Offset> puntos;
-
-  factory _PersonaPuntos.desde(Mapa m) => _PersonaPuntos(
-        m['id'] as int,
-        '${m['estado']}',
-        '${m['postura']}',
-        (m['angulo'] as num?)?.round(),
-        m['encorvado'] == true,
-        {
-          for (final e in ((m['puntos'] as Map?) ?? const {}).entries)
-            '${e.key}': Offset(((e.value as List)[0] as num).toDouble(), ((e.value as List)[1] as num).toDouble()),
-        },
-      );
 }
 
 class _DatosPuntos {
   _DatosPuntos(this.estado, this.personas);
   final String estado;
   final List<_PersonaPuntos> personas;
-
-  factory _DatosPuntos.desde(Mapa m) =>
-      _DatosPuntos('${m['estado']}', lista(m['personas']).map(_PersonaPuntos.desde).toList());
 }
 
 const _huesos = [
@@ -533,17 +520,21 @@ class _CamaraLocalState extends State<CamaraLocal> {
   String analisis = '';
   String errorEnvio = '';
   final puntos = ValueNotifier<_DatosPuntos?>(null); // lo último que dijo el análisis (livianos: unos cientos de bytes)
-  DateTime vistoPuntos = DateTime.fromMillisecondsSinceEpoch(0);
-  bool leyendo = false;
   Timer? envio;
-  Timer? sondeo;
   int enviados = 0;
-  bool conFlujo = false; // se envía el video directo (rápido) y no fotos sueltas (lentas)
-  // Cuadros que se están convirtiendo o enviando a la vez. Con la nube cada envío tarda medio segundo por la distancia:
-  // si se espera a que termine uno para mandar el siguiente, solo salen 2 cuadros por segundo. Con varios en paralelo salen 6 o más.
-  int cuadrosEnCurso = 0;
-  static const _maxEnCurso = 3;
-  ConvertidorJpeg? convertidor; // respaldo en Dart por si el celular no deja usar el codificador nativo
+  bool conFlujo = false; // se analiza el video directo (rápido) y no fotos sueltas (lentas)
+  // El esqueleto y la caída se calculan AQUÍ, en el celular (ML Kit), sin mandar el video a ninguna parte: por eso es fluido.
+  // Al servidor solo van los puntos y el estado (unos cientos de bytes) y una foto cada 2 segundos para que la web la muestre.
+  PoseDetector? detector;
+  final caida = DetectorCaida();
+  bool analizando = false;
+  bool enviandoPuntos = false;
+  bool enviandoFoto = false;
+  DateTime ultimoPuntos = DateTime.fromMillisecondsSinceEpoch(0);
+  DateTime ultimaFoto = DateTime.fromMillisecondsSinceEpoch(0);
+  String ultimoEstado = 'normal';
+  Stopwatch reloj = Stopwatch();
+  static const intervaloFoto = Duration(seconds: 2);
   static const _canal = MethodChannel('sistempersonal/camara');
   DateTime ultimoCuadro = DateTime.fromMillisecondsSinceEpoch(0);
 
@@ -553,22 +544,14 @@ class _CamaraLocalState extends State<CamaraLocal> {
     _abrir();
   }
 
-  /// True si el servidor está en esta computadora (cable) o en la red de la casa; false si está en internet.
-  bool get _servidorLocal {
-    final host = Uri.tryParse(widget.api.base)?.host ?? '';
-    return host == 'localhost' || host.startsWith('127.') || host.startsWith('10.') || host.startsWith('192.168.') ||
-        RegExp(r'^172\.(1[6-9]|2\d|3[01])\.').hasMatch(host);
-  }
-
   Future<void> _abrir() async {
     try {
       if (camaras.isEmpty) camaras = await availableCameras();
       if (camaras.isEmpty) throw CameraException('sin_camara', 'Este celular no tiene cámara disponible.');
       final lado = frontal ? CameraLensDirection.front : CameraLensDirection.back;
       final elegida = camaras.firstWhere((c) => c.lensDirection == lado, orElse: () => camaras.first);
-      // En la red de la casa (o por cable) sobra velocidad: 720p, que se ve de más lejos. Por internet cada cuadro tiene que
-      // subir a la nube, y a 720p llegaban solo 2 por segundo: se baja a 480p, que pesa casi la mitad.
-      final nuevo = CameraController(elegida, _servidorLocal ? ResolutionPreset.high : ResolutionPreset.medium, enableAudio: false);
+      // 480p: el modelo del esqueleto va rápido y, como la imagen casi no se manda, no hace falta más. NV21 es el formato que lee ML Kit.
+      final nuevo = CameraController(elegida, ResolutionPreset.medium, enableAudio: false, imageFormatGroup: ImageFormatGroup.nv21);
       await nuevo.initialize();
       if (!mounted) {
         await nuevo.dispose();
@@ -617,7 +600,6 @@ class _CamaraLocalState extends State<CamaraLocal> {
   Future<void> _alternarEnvio() async {
     if (transmitiendo) {
       envio?.cancel();
-      sondeo?.cancel();
       await _detenerFlujo();
       if (!mounted) return;
       setState(() {
@@ -632,7 +614,10 @@ class _CamaraLocalState extends State<CamaraLocal> {
       enviados = 0;
       errorEnvio = '';
     });
-    sondeo = Timer.periodic(const Duration(milliseconds: 120), (_) => _leerPuntos());
+    detector ??= PoseDetector(options: PoseDetectorOptions(mode: PoseDetectionMode.stream));
+    caida.reiniciar();
+    ultimoEstado = 'normal';
+    reloj = Stopwatch()..start();
     final c = controlador;
     try {
       if (c == null) throw CameraException('sin_camara', 'Sin cámara');
@@ -645,12 +630,11 @@ class _CamaraLocalState extends State<CamaraLocal> {
     }
   }
 
-  /// Llega cada cuadro del video de la cámara. Se pasa a JPEG con el codificador de Android y se manda tal como sale
-  /// del sensor, con la indicación de cómo girarlo: la computadora lo gira, que es instantáneo.
+  /// Llega cada cuadro del video de la cámara (unos 15 por segundo). Se analiza uno a la vez: los que llegan mientras
+  /// el modelo está ocupado se saltan, así nunca se acumula retraso.
   void _alLlegarCuadro(CameraImage imagen) {
     final c = controlador;
-    if (cuadrosEnCurso >= _maxEnCurso || c == null || imagen.planes.length < 3) return;
-    cuadrosEnCurso++;
+    if (c == null || imagen.planes.isEmpty) return;
     final grados = switch (c.value.deviceOrientation) {
       DeviceOrientation.landscapeLeft => 90,
       DeviceOrientation.portraitDown => 180,
@@ -658,35 +642,110 @@ class _CamaraLocalState extends State<CamaraLocal> {
       _ => 0,
     };
     final rotacion = rotacionNecesaria(sensor: c.description.sensorOrientation, celular: grados, frontal: frontal);
-    final p = imagen.planes;
-    _jpeg(imagen, p, rotacion).then((envio) async {
-      await widget.api.enviarImagen('camara-en-vivo', envio.jpeg, cabeceras: {'X-Rotacion': '${envio.rotacion}', 'X-Espejo': envio.espejo ? '1' : '0'});
-      enviados++;
-      if (errorEnvio.isNotEmpty && mounted) setState(() => errorEnvio = '');
-    }).catchError((Object e) {
-      final texto = e is ErrorApi ? '${e.mensaje}. Reintentando…' : 'No se pudo enviar el cuadro. Reintentando…';
-      if (mounted && texto != errorEnvio) setState(() => errorEnvio = texto);
-    }).whenComplete(() => cuadrosEnCurso--);
+    final bytes = imagen.planes.first.bytes;
+    if (!analizando) {
+      analizando = true;
+      _analizar(imagen.width, imagen.height, bytes, rotacion).whenComplete(() => analizando = false);
+    }
+    if (!enviandoFoto && DateTime.now().difference(ultimaFoto) >= intervaloFoto) {
+      ultimaFoto = DateTime.now();
+      enviandoFoto = true;
+      _enviarFoto(imagen.width, imagen.height, bytes, rotacion).whenComplete(() => enviandoFoto = false);
+    }
   }
 
-  /// El JPEG y cómo girarlo para verlo derecho. Con el codificador de Android sale sin girar (el giro va en las
-  /// cabeceras); con el respaldo de Dart sale ya derecho.
-  Future<({Uint8List jpeg, int rotacion, bool espejo})> _jpeg(CameraImage imagen, List<Plane> p, int rotacion) async {
+  static const _nombresPuntos = {
+    PoseLandmarkType.nose: 'nariz',
+    PoseLandmarkType.leftEye: 'ojo_i', PoseLandmarkType.rightEye: 'ojo_d',
+    PoseLandmarkType.leftEar: 'oreja_i', PoseLandmarkType.rightEar: 'oreja_d',
+    PoseLandmarkType.leftShoulder: 'hombro_i', PoseLandmarkType.rightShoulder: 'hombro_d',
+    PoseLandmarkType.leftElbow: 'codo_i', PoseLandmarkType.rightElbow: 'codo_d',
+    PoseLandmarkType.leftWrist: 'muneca_i', PoseLandmarkType.rightWrist: 'muneca_d',
+    PoseLandmarkType.leftHip: 'cadera_i', PoseLandmarkType.rightHip: 'cadera_d',
+    PoseLandmarkType.leftKnee: 'rodilla_i', PoseLandmarkType.rightKnee: 'rodilla_d',
+    PoseLandmarkType.leftAnkle: 'tobillo_i', PoseLandmarkType.rightAnkle: 'tobillo_d',
+  };
+
+  Future<void> _analizar(int ancho, int alto, Uint8List bytes, int rotacion) async {
+    final d = detector;
+    final giro = InputImageRotationValue.fromRawValue(rotacion);
+    if (d == null || giro == null || !transmitiendo) return;
     try {
-      final bytes = await _canal.invokeMethod<Uint8List>('jpeg', {
-        'ancho': imagen.width, 'alto': imagen.height, 'y': p[0].bytes, 'u': p[1].bytes, 'v': p[2].bytes,
-        'filaY': p[0].bytesPerRow, 'filaUv': p[1].bytesPerRow, 'pasoUv': p[1].bytesPerPixel ?? 1, 'calidad': _servidorLocal ? 65 : 55,
-      });
-      if (bytes != null) return (jpeg: bytes, rotacion: rotacion, espejo: frontal);
+      final entrada = InputImage.fromBytes(
+        bytes: bytes,
+        metadata: InputImageMetadata(size: Size(ancho.toDouble(), alto.toDouble()), rotation: giro, format: InputImageFormat.nv21, bytesPerRow: ancho),
+      );
+      final poses = await d.processImage(entrada);
+      if (!mounted || !transmitiendo) return;
+      // ML Kit devuelve los puntos en píxeles de la imagen ya derecha.
+      final vertical = rotacion == 90 || rotacion == 270;
+      final anchoR = (vertical ? alto : ancho).toDouble(), altoR = (vertical ? ancho : alto).toDouble();
+      final enPixeles = <String, PuntoCuerpo>{};
+      final normalizados = <String, Offset>{};
+      if (poses.isNotEmpty) {
+        for (final e in poses.first.landmarks.entries) {
+          final nombre = _nombresPuntos[e.key];
+          if (nombre == null || e.value.likelihood < 0.3) continue;
+          enPixeles[nombre] = PuntoCuerpo(e.value.x, e.value.y, e.value.likelihood);
+          final x = (e.value.x / anchoR).clamp(-0.4, 1.4).toDouble();
+          normalizados[nombre] = Offset(frontal ? 1 - x : x, (e.value.y / altoR).clamp(-0.4, 1.4).toDouble());
+        }
+      }
+      final r = caida.actualizar(reloj.elapsedMilliseconds / 1000, poses.isEmpty ? null : enPixeles);
+      final hay = normalizados.isNotEmpty;
+      final datos = _DatosPuntos(r.estado, hay ? [_PersonaPuntos(1, r.estado, r.postura, r.angulo, false, normalizados)] : const []);
+      puntos.value = datos;
+      final texto = !hay
+          ? '0 personas en cuadro · no se ve a nadie'
+          : '1 persona en cuadro · ${_posturas[r.postura] ?? r.postura}${r.estado == 'caida' ? ' · CAÍDA' : ''}';
+      if (texto != analisis) setState(() => analisis = texto);
+      _mandarPuntos(datos, anchoR.round(), altoR.round(), forzar: r.estado != ultimoEstado);
+      ultimoEstado = r.estado;
     } catch (_) {
-      // Sin codificador nativo: se usa el de Dart (más lento), que ya entrega la imagen derecha.
+      // Un cuadro que no se pudo analizar no importa: llega el siguiente.
     }
-    final hilo = convertidor ??= await ConvertidorJpeg.iniciar();
-    final derecho = await hilo.convertir(CuadroYuv(
-      ancho: imagen.width, alto: imagen.height, y: p[0].bytes, u: p[1].bytes, v: p[2].bytes,
-      filaY: p[0].bytesPerRow, filaUv: p[1].bytesPerRow, pasoUv: p[1].bytesPerPixel ?? 1, rotacion: rotacion, espejo: frontal,
-    ));
-    return (jpeg: derecho, rotacion: 0, espejo: false);
+  }
+
+  /// Manda al servidor el resultado (unos cientos de bytes), cuatro veces por segundo y al instante si cambia el estado.
+  void _mandarPuntos(_DatosPuntos d, int ancho, int alto, {required bool forzar}) {
+    if (enviandoPuntos && !forzar) return;
+    if (!forzar && DateTime.now().difference(ultimoPuntos).inMilliseconds < 250) return;
+    ultimoPuntos = DateTime.now();
+    enviandoPuntos = true;
+    final cuerpo = {
+      'ancho': ancho, 'alto': alto, 'estado': d.estado,
+      'personas': [
+        for (final p in d.personas)
+          {
+            'id': p.id, 'estado': p.estado, 'postura': p.postura, 'encorvado': false, 'angulo': p.angulo,
+            'puntos': {for (final e in p.puntos.entries) e.key: [double.parse(e.value.dx.toStringAsFixed(3)), double.parse(e.value.dy.toStringAsFixed(3))]},
+          },
+      ],
+    };
+    _postPuntos(cuerpo).whenComplete(() => enviandoPuntos = false);
+  }
+
+  Future<void> _postPuntos(Map<String, Object?> cuerpo) async {
+    try {
+      await widget.api.pedir('camara-en-vivo/puntos', cuerpo);
+      enviados++;
+      if (errorEnvio.isNotEmpty && mounted) setState(() => errorEnvio = '');
+    } catch (e) {
+      final texto = e is ErrorApi ? '${e.mensaje}. Reintentando…' : 'No se pudo enviar. Reintentando…';
+      if (mounted && texto != errorEnvio) setState(() => errorEnvio = texto);
+    }
+  }
+
+  /// Una foto cada 2 segundos, para que la familia la vea en la web. Sale tal como la da el sensor, con la indicación de
+  /// cómo girarla.
+  Future<void> _enviarFoto(int ancho, int alto, Uint8List bytes, int rotacion) async {
+    try {
+      final jpeg = await _canal.invokeMethod<Uint8List>('jpegNv21', {'ancho': ancho, 'alto': alto, 'bytes': bytes, 'calidad': 60});
+      if (jpeg == null) return;
+      await widget.api.enviarImagen('camara-en-vivo', jpeg, cabeceras: {'X-Rotacion': '$rotacion', 'X-Espejo': frontal ? '1' : '0'});
+    } catch (_) {
+      // Una foto perdida no importa: sale la siguiente.
+    }
   }
 
   Future<void> _capturarYEnviar(CameraController c) async {
@@ -718,40 +777,10 @@ class _CamaraLocalState extends State<CamaraLocal> {
     if (mounted && aviso != errorEnvio) setState(() => errorEnvio = aviso);
   }
 
-  Future<void> _leerPuntos() async {
-    if (leyendo) return;
-    leyendo = true;
-    try {
-      final r = await widget.api.pedir('camara-en-vivo/puntos');
-      if (!mounted) return;
-      if (r.isEmpty) {
-        if (DateTime.now().difference(vistoPuntos).inSeconds >= 2 && puntos.value != null) {
-          puntos.value = null;
-          setState(() => analisis = '');
-        }
-        return;
-      }
-      final datos = _DatosPuntos.desde(r);
-      vistoPuntos = DateTime.now();
-      puntos.value = datos;
-      final visibles = datos.personas.where((p) => p.puntos.isNotEmpty).toList();
-      final peor = visibles.firstWhere((p) => p.estado == 'caida', orElse: () => visibles.isEmpty ? _PersonaPuntos(0, 'normal', 'sin_persona', null, false, const {}) : visibles.first);
-      final texto = visibles.isEmpty
-          ? '0 personas en cuadro · no se ve a nadie'
-          : '${visibles.length} persona${visibles.length == 1 ? '' : 's'} en cuadro · ${_posturas[peor.postura] ?? peor.postura}${datos.estado == 'caida' ? ' · CAÍDA' : ''}';
-      if (texto != analisis) setState(() => analisis = texto);
-    } on ErrorApi {
-      // Sin conexión un momento: se reintenta enseguida.
-    } finally {
-      leyendo = false;
-    }
-  }
-
   @override
   void dispose() {
     envio?.cancel();
-    sondeo?.cancel();
-    convertidor?.cerrar();
+    detector?.close();
     final c = controlador;
     if (c != null) {
       // Primero se detiene el video directo y después se cierra la cámara.

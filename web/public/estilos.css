@@ -284,3 +284,5 @@ button.peligroso { border-color: #fda4af; color: #be123c; }
 .indicadores { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
 .indicador strong { white-space: nowrap; font-size: 21px; }
 @media (max-width: 520px) { .indicadores { grid-template-columns: 1fr 1fr; } .indicador strong { font-size: 17px; } }
+
+.postura.mal { color: #b3163a; font-weight: 700; }

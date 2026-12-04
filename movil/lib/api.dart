@@ -13,6 +13,9 @@ class ErrorApi implements Exception {
 
 class Api {
   Api(this.base, {this.token});
+  // Un solo cliente para toda la app: reutiliza la conexión en vez de abrir una nueva por cada pedido (cada una cuesta
+  // 0.2 s o más hacia la nube, y la cámara hace varios pedidos por segundo).
+  static final http.Client _cliente = http.Client();
   final String base;
   String? token;
 
@@ -26,8 +29,8 @@ class Api {
     late final Map<String, dynamic> datos;
     try {
       res = await (cuerpo == null
-              ? http.get(url, headers: cabeceras)
-              : http.post(url, headers: cabeceras, body: jsonEncode(cuerpo)))
+              ? _cliente.get(url, headers: cabeceras)
+              : _cliente.post(url, headers: cabeceras, body: jsonEncode(cuerpo)))
           .timeout(const Duration(seconds: 6));
       datos = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
     } catch (_) {
@@ -42,7 +45,7 @@ class Api {
     final url = Uri.parse('${base.replaceFirst(RegExp(r'/+$'), '')}/api/$ruta');
     late final http.Response res;
     try {
-      res = await http.get(url, headers: {if (token != null) 'Authorization': 'Bearer $token'}).timeout(const Duration(seconds: 4));
+      res = await _cliente.get(url, headers: {if (token != null) 'Authorization': 'Bearer $token'}).timeout(const Duration(seconds: 4));
     } catch (_) {
       throw ErrorApi('Sin conexión con el servidor');
     }
@@ -56,7 +59,7 @@ class Api {
     final url = Uri.parse('${base.replaceFirst(RegExp(r'/+$'), '')}/api/$ruta');
     late final http.Response res;
     try {
-      res = await http
+      res = await _cliente
           .post(url, headers: {'Content-Type': 'image/jpeg', if (token != null) 'Authorization': 'Bearer $token', ...cabeceras}, body: bytes)
           .timeout(const Duration(seconds: 5));
     } catch (_) {

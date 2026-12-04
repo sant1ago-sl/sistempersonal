@@ -56,7 +56,7 @@ export function tarjetaCamara(inicial, fijar, conCliente = false, alEntrar) {
 
 // Cámara real del celular: pide cuadros al servidor sin pausa (dos pedidos a la vez) mientras se ve en pantalla.
 // El análisis de caídas sigue siendo simulado; los botones lo prueban.
-export function tarjetaCamaraCelular({ traer, simular }) {
+export function tarjetaCamaraCelular({ traer, simular, puntos }) {
   const pantallaCompleta = (e) => {
     const marco = e.currentTarget;
     if (document.fullscreenElement) document.exitFullscreen();
@@ -83,15 +83,18 @@ export function tarjetaCamaraCelular({ traer, simular }) {
   let ultimoCuadro = 0;
   const POSTURAS = { de_pie: 'de pie', sentado: 'sentado', acostado: 'acostado', inclinado: 'inclinado', erguido: 'erguido', parcial: 'solo se ve la parte de arriba (aléjate para ver el cuerpo entero)', sin_persona: 'no se ve a nadie' };
   let analisis = null;
+  let delCelular = null; // lo que calcula la app en el propio celular: postura y estado (llega cada 0.25 s)
   const pintarEstado = () => {
-    const viva = Date.now() - ultimoCuadro < 3000;
+    const viva = Date.now() - ultimoCuadro < 6000;
     velo.hidden = viva;
     etiqueta.hidden = !viva;
-    etiqueta.textContent = analisis ? '● EN VIVO · CON ESQUELETO' : '● EN VIVO · CELULAR';
-    const n = Number(analisis?.personas ?? 1);
-    postura.textContent = viva && analisis
-      ? `${n} persona${n === 1 ? '' : 's'} en cuadro · ${POSTURAS[analisis.postura] ?? analisis.postura}${analisis.estado === 'caida' ? ' · CAÍDA' : ''}`
-      : viva ? 'Sin análisis de postura. Para activarlo, ejecuta camara/analizar.py (ver README).' : '';
+    const info = delCelular ?? analisis;
+    etiqueta.textContent = info ? '● EN VIVO · CON ESQUELETO' : '● EN VIVO · CELULAR';
+    const n = Number(info?.personas ?? 1);
+    postura.textContent = viva && info
+      ? `${n} persona${n === 1 ? '' : 's'} en cuadro · ${POSTURAS[info.postura] ?? info.postura}${info.estado === 'caida' ? ' · CAÍDA' : info.estado === 'verificando' ? ' · POSIBLE CAÍDA' : ''}`
+      : viva ? 'Sin análisis de postura. La app del celular lo calcula al tocar "Enviar al sistema".' : '';
+    postura.classList.toggle('mal', viva && info?.estado === 'caida');
     estado.replaceChildren(chip(viva ? 'En vivo' : 'Sin señal', viva ? 'bien vivo' : 'aviso'));
   };
   pintarEstado();
@@ -141,6 +144,24 @@ export function tarjetaCamaraCelular({ traer, simular }) {
   };
   ciclo();
   setTimeout(ciclo, 60);
+
+  // La app del celular calcula el esqueleto y la caída ella misma y manda solo el resultado: se lee aparte, cada medio segundo.
+  (async () => {
+    for (;;) {
+      if (montada && !caja.isConnected) return;
+      if (puntos && caja.isConnected && caja.offsetParent !== null) {
+        try {
+          const r = await puntos();
+          const visibles = (r?.personas ?? []).filter((p) => Object.keys(p.puntos ?? {}).length > 0);
+          delCelular = r && r.estado
+            ? { personas: visibles.length, postura: visibles[0]?.postura ?? 'sin_persona', estado: r.estado }
+            : null;
+          pintarEstado();
+        } catch { /* se reintenta enseguida */ }
+      }
+      await new Promise((res) => setTimeout(res, 500));
+    }
+  })();
 
   return { caja };
 }

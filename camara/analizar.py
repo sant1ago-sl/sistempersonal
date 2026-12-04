@@ -10,6 +10,7 @@ la app dibuja los puntos sobre el video en vivo y, si alguien cae, salta la alar
 persona se descartan porque nunca se mueven.
 """
 import argparse
+import http.client
 import json
 import os
 import queue
@@ -17,6 +18,7 @@ import sys
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from collections import deque
 
@@ -122,16 +124,42 @@ def datos_puntos(personas, ancho, alto):
     return {'ancho': ancho, 'alto': alto, 'estado': peor_estado(personas), 'personas': lista}
 
 
+_conexiones = threading.local()
+
+
 def pedir(url, token=None, cuerpo=None, cabeceras=None, tipo='application/json'):
-    peticion = urllib.request.Request(url, data=cuerpo, method='POST' if cuerpo is not None else 'GET')
+    """GET o POST que reutiliza la conexión de cada hilo (mantiene la conexión abierta): hacia la nube, abrir una nueva
+    en cada pedido cuesta unos 0.2 s. Devuelve (estado, cuerpo, cabeceras); lanza HTTPError si el estado es 4xx/5xx."""
+    partes = urllib.parse.urlsplit(url)
+    clave = (partes.scheme, partes.netloc)
+    cache = getattr(_conexiones, 'cache', None)
+    if cache is None:
+        cache = _conexiones.cache = {}
+    ruta = partes.path + (f'?{partes.query}' if partes.query else '')
+    encabezados = {'Connection': 'keep-alive'}
     if cuerpo is not None:
-        peticion.add_header('Content-Type', tipo)
+        encabezados['Content-Type'] = tipo
     if token:
-        peticion.add_header('Authorization', f'Bearer {token}')
-    for k, v in (cabeceras or {}).items():
-        peticion.add_header(k, v)
-    with urllib.request.urlopen(peticion, timeout=5) as respuesta:
-        return respuesta.status, respuesta.read(), respuesta.headers
+        encabezados['Authorization'] = f'Bearer {token}'
+    encabezados.update(cabeceras or {})
+    for intento in (0, 1):
+        conexion = cache.get(clave)
+        if conexion is None:
+            clase = http.client.HTTPSConnection if partes.scheme == 'https' else http.client.HTTPConnection
+            conexion = cache[clave] = clase(partes.netloc, timeout=5)
+        try:
+            conexion.request('POST' if cuerpo is not None else 'GET', ruta, body=cuerpo, headers=encabezados)
+            respuesta = conexion.getresponse()
+            datos = respuesta.read()
+            break
+        except (http.client.HTTPException, OSError):
+            conexion.close()
+            cache.pop(clave, None)
+            if intento == 1:
+                raise urllib.error.URLError('sin conexión')
+    if respuesta.status >= 400:
+        raise urllib.error.HTTPError(url, respuesta.status, respuesta.reason, respuesta.headers, None)
+    return respuesta.status, datos, respuesta.headers
 
 
 class Enviador(threading.Thread):

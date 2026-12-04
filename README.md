@@ -216,6 +216,14 @@ Solo funciona con `localhost` por el cable (Chrome no da la cámara en `http://`
 Deja el celular fijo, con la pantalla encendida y cargando. Los botones "Simular caída" y
 "Paciente de pie" de esa tarjeta prueban la alarma. La detección real de caídas la hace el programa de Python (siguiente sección).
 
+## Esqueleto y caídas en el propio celular (app del cliente)
+
+La app del cliente calcula el esqueleto y la caída **dentro del celular** (ML Kit, sin enviar video para analizar), por eso el
+esqueleto sale al instante aunque el servidor esté en la nube. Al servidor solo van los puntos y el estado (unos cientos de bytes,
+4 veces por segundo) y una foto cada 2 segundos para la web. La regla es deliberadamente simple (prototipo): si el tronco queda a
+60° o más de la vertical durante 1 s se marca "posible caída", y a los 2 s se confirma y salta la alarma. Ver `movil/lib/caida.dart`.
+Solo sigue a una persona. El programa de Python de abajo ya no hace falta para esto; queda como alternativa en la PC.
+
 ## Detección de postura y caídas (Python)
 
 Está en `camara/`. Usa el **esqueleto** de cada persona (MediaPipe) y reglas matemáticas sobre sus medidas:

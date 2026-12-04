@@ -54,6 +54,21 @@ class MainActivity : FlutterActivity() {
         val cola = flutterEngine.dartExecutor.binaryMessenger.makeBackgroundTaskQueue()
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sistempersonal/camara", StandardMethodCodec.INSTANCE, cola)
             .setMethodCallHandler { llamada, resultado ->
+                if (llamada.method == "jpegNv21") {
+                    // El cuadro ya viene en NV21 (el formato que también lee ML Kit): solo hay que comprimirlo a JPEG.
+                    try {
+                        val ancho = llamada.argument<Int>("ancho")!!
+                        val alto = llamada.argument<Int>("alto")!!
+                        val bytes = llamada.argument<ByteArray>("bytes")!!
+                        val calidad = llamada.argument<Int>("calidad") ?: 65
+                        val salida = ByteArrayOutputStream()
+                        YuvImage(bytes, ImageFormat.NV21, ancho, alto, null).compressToJpeg(Rect(0, 0, ancho, alto), calidad, salida)
+                        resultado.success(salida.toByteArray())
+                    } catch (e: Exception) {
+                        resultado.error("jpeg", e.message, null)
+                    }
+                    return@setMethodCallHandler
+                }
                 if (llamada.method != "jpeg") return@setMethodCallHandler resultado.notImplemented()
                 try {
                     val ancho = llamada.argument<Int>("ancho")!!

@@ -70,6 +70,7 @@ function armar() {
   const volver = h('button', { onclick: () => { camaraAbierta = null; pintar(); } }, 'Ver todas las cámaras');
   const camaraCelular = tarjetaCamaraCelular({
     traer: () => s.imagen('camara-en-vivo'),
+    puntos: () => s.api('camara-en-vivo/puntos'),
     simular: (caida) => {
       const camara = datos.estaciones.find((e) => e.tipo === 'camara' && e.conectada && !e.apagado);
       if (camara) fijar(camara.id, caida ? 'caida' : 'normal');
