@@ -1,0 +1,11 @@
+{
+  "name": "sistempersonal",
+  "private": true,
+  "scripts": {
+    "seed": "cd web && node src/seed.js",
+    "start": "cd web && node src/server.js",
+    "test": "cd web && node --test test/*.test.js",
+    "test:camara": "cd camara && python -m unittest test_postura",
+    "analisis": "cd camara && \"%USERPROFILE%\\develop\\camara-venv\\Scripts\\python.exe\" analizar.py --servidor http://localhost:3000 --correo cliente@demo.pe --clave demo1234"
+  }
+}

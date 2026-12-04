@@ -1,0 +1,166 @@
+{
+ "usuario": {
+  "id": 2,
+  "nombre": "Tito Técnico",
+  "correo": "tito@demo.pe",
+  "rol": "instalador"
+ },
+ "ordenes": [
+  {
+   "id": 2,
+   "estado": "en curso",
+   "direccion": "Jr. Cusco 45, Lima",
+   "creada_en": 1796165201133,
+   "tomada_en": 1796165201426,
+   "completada_en": null,
+   "cliente_id": 5,
+   "tecnico_id": 2,
+   "cliente": "Diego Paz",
+   "serie": "SP-0002",
+   "tecnico": "Tito Técnico",
+   "equipos": [
+    {
+     "id": 17,
+     "nombre": "Cámara 1 · Entrada",
+     "tipo": "camara",
+     "activa": 0,
+     "estado": "por activar"
+    },
+    {
+     "id": 18,
+     "nombre": "Cámara 2 · Silla",
+     "tipo": "camara",
+     "activa": 0,
+     "estado": "por activar"
+    },
+    {
+     "id": 12,
+     "nombre": "Estación IoT 1",
+     "tipo": "iot",
+     "activa": 1,
+     "estado": "en línea"
+    },
+    {
+     "id": 15,
+     "nombre": "Estación IoT 2",
+     "tipo": "iot",
+     "activa": 1,
+     "estado": "en línea"
+    },
+    {
+     "id": 16,
+     "nombre": "Simulador médico",
+     "tipo": "simulador",
+     "activa": 0,
+     "estado": "por activar"
+    }
+   ],
+   "listos": 2,
+   "total": 5
+  },
+  {
+   "id": 3,
+   "estado": "pendiente",
+   "direccion": "Calle Los Pinos 8, Surco",
+   "creada_en": 1796165201182,
+   "tomada_en": null,
+   "completada_en": null,
+   "cliente_id": 6,
+   "tecnico_id": null,
+   "cliente": "Elena Soto",
+   "serie": "SP-0003",
+   "tecnico": null,
+   "equipos": [
+    {
+     "id": 26,
+     "nombre": "Cámara 1 · Entrada",
+     "tipo": "camara",
+     "activa": 0,
+     "estado": "por activar"
+    },
+    {
+     "id": 27,
+     "nombre": "Cámara 2 · Silla",
+     "tipo": "camara",
+     "activa": 0,
+     "estado": "por activar"
+    },
+    {
+     "id": 21,
+     "nombre": "Estación IoT 1",
+     "tipo": "iot",
+     "activa": 0,
+     "estado": "por activar"
+    },
+    {
+     "id": 24,
+     "nombre": "Estación IoT 2",
+     "tipo": "iot",
+     "activa": 0,
+     "estado": "por activar"
+    },
+    {
+     "id": 25,
+     "nombre": "Simulador médico",
+     "tipo": "simulador",
+     "activa": 0,
+     "estado": "por activar"
+    }
+   ],
+   "listos": 0,
+   "total": 5
+  },
+  {
+   "id": 1,
+   "estado": "completada",
+   "direccion": "Av. Arequipa 123, Lima",
+   "creada_en": 1796165201079,
+   "tomada_en": 1796165201239,
+   "completada_en": 1796165201421,
+   "cliente_id": 4,
+   "tecnico_id": 2,
+   "cliente": "Carla Ruiz",
+   "serie": "SP-0001",
+   "tecnico": "Tito Técnico",
+   "equipos": [
+    {
+     "id": 8,
+     "nombre": "Cámara 1 · Entrada",
+     "tipo": "camara",
+     "activa": 1,
+     "estado": "en línea"
+    },
+    {
+     "id": 9,
+     "nombre": "Cámara 2 · Silla",
+     "tipo": "camara",
+     "activa": 1,
+     "estado": "en línea"
+    },
+    {
+     "id": 3,
+     "nombre": "Estación IoT 1",
+     "tipo": "iot",
+     "activa": 1,
+     "estado": "en línea"
+    },
+    {
+     "id": 6,
+     "nombre": "Estación IoT 2",
+     "tipo": "iot",
+     "activa": 1,
+     "estado": "en línea"
+    },
+    {
+     "id": 7,
+     "nombre": "Simulador médico",
+     "tipo": "simulador",
+     "activa": 1,
+     "estado": "en línea"
+    }
+   ],
+   "listos": 5,
+   "total": 5
+  }
+ ]
+}

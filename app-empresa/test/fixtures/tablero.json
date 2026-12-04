@@ -1,0 +1,855 @@
+{
+ "resumen": {
+  "clientes": 3,
+  "clientesActivos": 1,
+  "ingresoRecurrente": 3750,
+  "cobradoMes": 168750,
+  "atrasado": 0,
+  "porCobrar": 41250,
+  "ingresos": 168750,
+  "egresos": 2421412,
+  "cobranza": 100,
+  "equipos": 5,
+  "equiposEncendidos": 5,
+  "sinSenal": 0,
+  "puntoEquilibrio": 340
+ },
+ "porMes": [
+  {
+   "mes": "2026-12",
+   "ingresos": 168750,
+   "egresos": 2421412,
+   "saldo": -2252662,
+   "acumulado": -2252662,
+   "clientesNuevos": 1,
+   "cuotasEsperadas": 3750,
+   "cuotasCobradas": 3750
+  }
+ ],
+ "ingresosPorCategoria": [
+  {
+   "categoria": "Venta de kit",
+   "monto": 135000
+  },
+  {
+   "categoria": "Instalación",
+   "monto": 30000
+  },
+  {
+   "categoria": "Suscripción",
+   "monto": 3750
+  }
+ ],
+ "egresosPorCategoria": [
+  {
+   "categoria": "Costo mensual",
+   "monto": 2410412
+  },
+  {
+   "categoria": "Materiales",
+   "monto": 11000
+  }
+ ],
+ "suscripcionesPorEstado": [
+  {
+   "estado": "activa",
+   "total": 1
+  },
+  {
+   "estado": "por vencer",
+   "total": 0
+  },
+  {
+   "estado": "con atraso",
+   "total": 0
+  },
+  {
+   "estado": "vencida",
+   "total": 0
+  }
+ ],
+ "equiposPorTipo": [
+  {
+   "tipo": "Estación IoT",
+   "instalados": 2,
+   "enLinea": 2,
+   "apagados": 0,
+   "sinSenal": 0
+  },
+  {
+   "tipo": "Simulador médico",
+   "instalados": 1,
+   "enLinea": 1,
+   "apagados": 0,
+   "sinSenal": 0
+  },
+  {
+   "tipo": "Cámara",
+   "instalados": 2,
+   "enLinea": 2,
+   "apagados": 0,
+   "sinSenal": 0
+  }
+ ],
+ "clientes": [
+  {
+   "id": 4,
+   "nombre": "Carla Ruiz",
+   "correo": "c0@x.pe",
+   "estado": "activo",
+   "kits": [
+    "SP-0001"
+   ],
+   "suscripcion": "activa",
+   "automatico": true,
+   "equipos": 5,
+   "encendidos": 5,
+   "pagado": 58750,
+   "pendiente": 41250,
+   "atrasado": 0,
+   "alta": "2026-12-01"
+  },
+  {
+   "id": 5,
+   "nombre": "Diego Paz",
+   "correo": "c1@x.pe",
+   "estado": "activo",
+   "kits": [
+    "SP-0002"
+   ],
+   "suscripcion": "instalación pendiente",
+   "automatico": false,
+   "equipos": 0,
+   "encendidos": 0,
+   "pagado": 55000,
+   "pendiente": 0,
+   "atrasado": 0,
+   "alta": null
+  },
+  {
+   "id": 6,
+   "nombre": "Elena Soto",
+   "correo": "c2@x.pe",
+   "estado": "activo",
+   "kits": [
+    "SP-0003"
+   ],
+   "suscripcion": "instalación pendiente",
+   "automatico": false,
+   "equipos": 0,
+   "encendidos": 0,
+   "pagado": 55000,
+   "pendiente": 0,
+   "atrasado": 0,
+   "alta": null
+  }
+ ],
+ "ordenes": [
+  {
+   "id": 2,
+   "estado": "en curso",
+   "direccion": "Jr. Cusco 45, Lima",
+   "creada_en": 1796165201133,
+   "tomada_en": 1796165201426,
+   "completada_en": null,
+   "cliente_id": 5,
+   "tecnico_id": 2,
+   "cliente": "Diego Paz",
+   "serie": "SP-0002",
+   "tecnico": "Tito Técnico",
+   "correo": "c1@x.pe",
+   "equipos": [
+    {
+     "id": 17,
+     "nombre": "Cámara 1 · Entrada",
+     "tipo": "camara",
+     "activa": 0,
+     "estado": "por activar"
+    },
+    {
+     "id": 18,
+     "nombre": "Cámara 2 · Silla",
+     "tipo": "camara",
+     "activa": 0,
+     "estado": "por activar"
+    },
+    {
+     "id": 12,
+     "nombre": "Estación IoT 1",
+     "tipo": "iot",
+     "activa": 1,
+     "estado": "en línea"
+    },
+    {
+     "id": 15,
+     "nombre": "Estación IoT 2",
+     "tipo": "iot",
+     "activa": 1,
+     "estado": "en línea"
+    },
+    {
+     "id": 16,
+     "nombre": "Simulador médico",
+     "tipo": "simulador",
+     "activa": 0,
+     "estado": "por activar"
+    }
+   ],
+   "listos": 2,
+   "total": 5
+  },
+  {
+   "id": 3,
+   "estado": "pendiente",
+   "direccion": "Calle Los Pinos 8, Surco",
+   "creada_en": 1796165201182,
+   "tomada_en": null,
+   "completada_en": null,
+   "cliente_id": 6,
+   "tecnico_id": null,
+   "cliente": "Elena Soto",
+   "serie": "SP-0003",
+   "tecnico": null,
+   "correo": "c2@x.pe",
+   "equipos": [
+    {
+     "id": 26,
+     "nombre": "Cámara 1 · Entrada",
+     "tipo": "camara",
+     "activa": 0,
+     "estado": "por activar"
+    },
+    {
+     "id": 27,
+     "nombre": "Cámara 2 · Silla",
+     "tipo": "camara",
+     "activa": 0,
+     "estado": "por activar"
+    },
+    {
+     "id": 21,
+     "nombre": "Estación IoT 1",
+     "tipo": "iot",
+     "activa": 0,
+     "estado": "por activar"
+    },
+    {
+     "id": 24,
+     "nombre": "Estación IoT 2",
+     "tipo": "iot",
+     "activa": 0,
+     "estado": "por activar"
+    },
+    {
+     "id": 25,
+     "nombre": "Simulador médico",
+     "tipo": "simulador",
+     "activa": 0,
+     "estado": "por activar"
+    }
+   ],
+   "listos": 0,
+   "total": 5
+  },
+  {
+   "id": 1,
+   "estado": "completada",
+   "direccion": "Av. Arequipa 123, Lima",
+   "creada_en": 1796165201079,
+   "tomada_en": 1796165201239,
+   "completada_en": 1796165201421,
+   "cliente_id": 4,
+   "tecnico_id": 2,
+   "cliente": "Carla Ruiz",
+   "serie": "SP-0001",
+   "tecnico": "Tito Técnico",
+   "correo": "c0@x.pe",
+   "equipos": [
+    {
+     "id": 8,
+     "nombre": "Cámara 1 · Entrada",
+     "tipo": "camara",
+     "activa": 1,
+     "estado": "en línea"
+    },
+    {
+     "id": 9,
+     "nombre": "Cámara 2 · Silla",
+     "tipo": "camara",
+     "activa": 1,
+     "estado": "en línea"
+    },
+    {
+     "id": 3,
+     "nombre": "Estación IoT 1",
+     "tipo": "iot",
+     "activa": 1,
+     "estado": "en línea"
+    },
+    {
+     "id": 6,
+     "nombre": "Estación IoT 2",
+     "tipo": "iot",
+     "activa": 1,
+     "estado": "en línea"
+    },
+    {
+     "id": 7,
+     "nombre": "Simulador médico",
+     "tipo": "simulador",
+     "activa": 1,
+     "estado": "en línea"
+    }
+   ],
+   "listos": 5,
+   "total": 5
+  }
+ ],
+ "instaladores": [
+  {
+   "id": 3,
+   "nombre": "Rosa Ramos",
+   "correo": "rosa@demo.pe",
+   "estado": "activo"
+  },
+  {
+   "id": 2,
+   "nombre": "Tito Técnico",
+   "correo": "tito@demo.pe",
+   "estado": "activo"
+  }
+ ],
+ "pendientes": [
+  {
+   "id": 2,
+   "numero": 2,
+   "vence": "2027-01-01",
+   "monto": 3750,
+   "clienteId": 4,
+   "cliente": "Carla Ruiz",
+   "serie": "SP-0001",
+   "automatico": true,
+   "atrasada": false
+  },
+  {
+   "id": 3,
+   "numero": 3,
+   "vence": "2027-02-01",
+   "monto": 3750,
+   "clienteId": 4,
+   "cliente": "Carla Ruiz",
+   "serie": "SP-0001",
+   "automatico": true,
+   "atrasada": false
+  },
+  {
+   "id": 4,
+   "numero": 4,
+   "vence": "2027-03-01",
+   "monto": 3750,
+   "clienteId": 4,
+   "cliente": "Carla Ruiz",
+   "serie": "SP-0001",
+   "automatico": true,
+   "atrasada": false
+  },
+  {
+   "id": 5,
+   "numero": 5,
+   "vence": "2027-04-01",
+   "monto": 3750,
+   "clienteId": 4,
+   "cliente": "Carla Ruiz",
+   "serie": "SP-0001",
+   "automatico": true,
+   "atrasada": false
+  },
+  {
+   "id": 6,
+   "numero": 6,
+   "vence": "2027-05-01",
+   "monto": 3750,
+   "clienteId": 4,
+   "cliente": "Carla Ruiz",
+   "serie": "SP-0001",
+   "automatico": true,
+   "atrasada": false
+  },
+  {
+   "id": 7,
+   "numero": 7,
+   "vence": "2027-06-01",
+   "monto": 3750,
+   "clienteId": 4,
+   "cliente": "Carla Ruiz",
+   "serie": "SP-0001",
+   "automatico": true,
+   "atrasada": false
+  },
+  {
+   "id": 8,
+   "numero": 8,
+   "vence": "2027-07-01",
+   "monto": 3750,
+   "clienteId": 4,
+   "cliente": "Carla Ruiz",
+   "serie": "SP-0001",
+   "automatico": true,
+   "atrasada": false
+  },
+  {
+   "id": 9,
+   "numero": 9,
+   "vence": "2027-08-01",
+   "monto": 3750,
+   "clienteId": 4,
+   "cliente": "Carla Ruiz",
+   "serie": "SP-0001",
+   "automatico": true,
+   "atrasada": false
+  },
+  {
+   "id": 10,
+   "numero": 10,
+   "vence": "2027-09-01",
+   "monto": 3750,
+   "clienteId": 4,
+   "cliente": "Carla Ruiz",
+   "serie": "SP-0001",
+   "automatico": true,
+   "atrasada": false
+  },
+  {
+   "id": 11,
+   "numero": 11,
+   "vence": "2027-10-01",
+   "monto": 3750,
+   "clienteId": 4,
+   "cliente": "Carla Ruiz",
+   "serie": "SP-0001",
+   "automatico": true,
+   "atrasada": false
+  },
+  {
+   "id": 12,
+   "numero": 12,
+   "vence": "2027-11-01",
+   "monto": 3750,
+   "clienteId": 4,
+   "cliente": "Carla Ruiz",
+   "serie": "SP-0001",
+   "automatico": true,
+   "atrasada": false
+  }
+ ],
+ "movimientos": [
+  {
+   "id": 16,
+   "fecha": "2026-12-01",
+   "tipo": "egreso",
+   "categoria": "Costo mensual",
+   "concepto": "Nube, servidores y alertas (2026-12)",
+   "monto": 300,
+   "cliente_id": null,
+   "cliente": null
+  },
+  {
+   "id": 15,
+   "fecha": "2026-12-01",
+   "tipo": "egreso",
+   "categoria": "Costo mensual",
+   "concepto": "Jefe de marketing y ventas (2026-12)",
+   "monto": 246501,
+   "cliente_id": null,
+   "cliente": null
+  },
+  {
+   "id": 14,
+   "fecha": "2026-12-01",
+   "tipo": "egreso",
+   "categoria": "Costo mensual",
+   "concepto": "Marketing (2026-12)",
+   "monto": 666667,
+   "cliente_id": null,
+   "cliente": null
+  },
+  {
+   "id": 13,
+   "fecha": "2026-12-01",
+   "tipo": "egreso",
+   "categoria": "Costo mensual",
+   "concepto": "Sueldo del gerente (2026-12)",
+   "monto": 271151,
+   "cliente_id": null,
+   "cliente": null
+  },
+  {
+   "id": 12,
+   "fecha": "2026-12-01",
+   "tipo": "egreso",
+   "categoria": "Costo mensual",
+   "concepto": "Alquiler del taller (2026-12)",
+   "monto": 150000,
+   "cliente_id": null,
+   "cliente": null
+  },
+  {
+   "id": 11,
+   "fecha": "2026-12-01",
+   "tipo": "egreso",
+   "categoria": "Costo mensual",
+   "concepto": "Luz, agua e internet (2026-12)",
+   "monto": 75000,
+   "cliente_id": null,
+   "cliente": null
+  },
+  {
+   "id": 10,
+   "fecha": "2026-12-01",
+   "tipo": "egreso",
+   "categoria": "Costo mensual",
+   "concepto": "Mano de obra indirecta (2026-12)",
+   "monto": 394401,
+   "cliente_id": null,
+   "cliente": null
+  },
+  {
+   "id": 9,
+   "fecha": "2026-12-01",
+   "tipo": "egreso",
+   "categoria": "Costo mensual",
+   "concepto": "Mano de obra directa (4 operarios) (2026-12)",
+   "monto": 606392,
+   "cliente_id": null,
+   "cliente": null
+  },
+  {
+   "id": 8,
+   "fecha": "2026-12-01",
+   "tipo": "ingreso",
+   "categoria": "Suscripción",
+   "concepto": "Cuota 1 · kit SP-0001",
+   "monto": 3750,
+   "cliente_id": 4,
+   "cliente": "Carla Ruiz"
+  },
+  {
+   "id": 7,
+   "fecha": "2026-12-01",
+   "tipo": "egreso",
+   "categoria": "Materiales",
+   "concepto": "Materiales · kit SP-0001",
+   "monto": 11000,
+   "cliente_id": null,
+   "cliente": null
+  },
+  {
+   "id": 6,
+   "fecha": "2026-12-01",
+   "tipo": "ingreso",
+   "categoria": "Instalación",
+   "concepto": "Instalación · kit SP-0003",
+   "monto": 10000,
+   "cliente_id": 6,
+   "cliente": "Elena Soto"
+  },
+  {
+   "id": 5,
+   "fecha": "2026-12-01",
+   "tipo": "ingreso",
+   "categoria": "Venta de kit",
+   "concepto": "Venta de kit · kit SP-0003",
+   "monto": 45000,
+   "cliente_id": 6,
+   "cliente": "Elena Soto"
+  }
+ ],
+ "kits": [
+  {
+   "id": 1,
+   "serie": "SP-0001",
+   "codigo_activacion": "3F51F810",
+   "fecha_instalacion": "2026-12-01",
+   "estado": "instalado",
+   "cliente_id": 4,
+   "cliente": "Carla Ruiz"
+  },
+  {
+   "id": 2,
+   "serie": "SP-0002",
+   "codigo_activacion": "E3E84FC4",
+   "fecha_instalacion": null,
+   "estado": "reservado",
+   "cliente_id": 5,
+   "cliente": "Diego Paz"
+  },
+  {
+   "id": 3,
+   "serie": "SP-0003",
+   "codigo_activacion": "160C3CEF",
+   "fecha_instalacion": null,
+   "estado": "reservado",
+   "cliente_id": 6,
+   "cliente": "Elena Soto"
+  }
+ ],
+ "equipos": [
+  {
+   "id": 8,
+   "nombre": "Cámara 1 · Entrada",
+   "tipo": "camara",
+   "activa": 1,
+   "serie": "SP-0001",
+   "cliente_id": 4,
+   "cliente": "Carla Ruiz",
+   "estado": "en línea"
+  },
+  {
+   "id": 9,
+   "nombre": "Cámara 2 · Silla",
+   "tipo": "camara",
+   "activa": 1,
+   "serie": "SP-0001",
+   "cliente_id": 4,
+   "cliente": "Carla Ruiz",
+   "estado": "en línea"
+  },
+  {
+   "id": 3,
+   "nombre": "Estación IoT 1",
+   "tipo": "iot",
+   "activa": 1,
+   "serie": "SP-0001",
+   "cliente_id": 4,
+   "cliente": "Carla Ruiz",
+   "estado": "en línea"
+  },
+  {
+   "id": 6,
+   "nombre": "Estación IoT 2",
+   "tipo": "iot",
+   "activa": 1,
+   "serie": "SP-0001",
+   "cliente_id": 4,
+   "cliente": "Carla Ruiz",
+   "estado": "en línea"
+  },
+  {
+   "id": 7,
+   "nombre": "Simulador médico",
+   "tipo": "simulador",
+   "activa": 1,
+   "serie": "SP-0001",
+   "cliente_id": 4,
+   "cliente": "Carla Ruiz",
+   "estado": "en línea"
+  }
+ ],
+ "reglas": [
+  {
+   "id": 15,
+   "sensor": "caida",
+   "umbral_min": null,
+   "umbral_max": 0.5,
+   "consecutivas": 2,
+   "severidad": "critica",
+   "nombre": "Detección de caída"
+  },
+  {
+   "id": 3,
+   "sensor": "corriente",
+   "umbral_min": null,
+   "umbral_max": 2.3,
+   "consecutivas": 3,
+   "severidad": "advertencia",
+   "nombre": "Corriente"
+  },
+  {
+   "id": 4,
+   "sensor": "corriente",
+   "umbral_min": null,
+   "umbral_max": 2.5,
+   "consecutivas": 3,
+   "severidad": "critica",
+   "nombre": "Corriente"
+  },
+  {
+   "id": 5,
+   "sensor": "frecuencia",
+   "umbral_min": 55,
+   "umbral_max": 100,
+   "consecutivas": 3,
+   "severidad": "advertencia",
+   "nombre": "Frecuencia cardiaca"
+  },
+  {
+   "id": 6,
+   "sensor": "frecuencia",
+   "umbral_min": 50,
+   "umbral_max": 120,
+   "consecutivas": 3,
+   "severidad": "critica",
+   "nombre": "Frecuencia cardiaca"
+  },
+  {
+   "id": 11,
+   "sensor": "presion_dia",
+   "umbral_min": null,
+   "umbral_max": 85,
+   "consecutivas": 3,
+   "severidad": "advertencia",
+   "nombre": "Presión diastólica"
+  },
+  {
+   "id": 12,
+   "sensor": "presion_dia",
+   "umbral_min": null,
+   "umbral_max": 120,
+   "consecutivas": 3,
+   "severidad": "critica",
+   "nombre": "Presión diastólica"
+  },
+  {
+   "id": 9,
+   "sensor": "presion_sis",
+   "umbral_min": 95,
+   "umbral_max": 135,
+   "consecutivas": 3,
+   "severidad": "advertencia",
+   "nombre": "Presión sistólica"
+  },
+  {
+   "id": 10,
+   "sensor": "presion_sis",
+   "umbral_min": 85,
+   "umbral_max": 180,
+   "consecutivas": 3,
+   "severidad": "critica",
+   "nombre": "Presión sistólica"
+  },
+  {
+   "id": 7,
+   "sensor": "spo2",
+   "umbral_min": 95,
+   "umbral_max": null,
+   "consecutivas": 3,
+   "severidad": "advertencia",
+   "nombre": "SpO2"
+  },
+  {
+   "id": 8,
+   "sensor": "spo2",
+   "umbral_min": 92,
+   "umbral_max": null,
+   "consecutivas": 3,
+   "severidad": "critica",
+   "nombre": "SpO2"
+  },
+  {
+   "id": 13,
+   "sensor": "temp_corporal",
+   "umbral_min": null,
+   "umbral_max": 37.5,
+   "consecutivas": 3,
+   "severidad": "advertencia",
+   "nombre": "Temperatura corporal"
+  },
+  {
+   "id": 14,
+   "sensor": "temp_corporal",
+   "umbral_min": 35,
+   "umbral_max": 38.5,
+   "consecutivas": 3,
+   "severidad": "critica",
+   "nombre": "Temperatura corporal"
+  },
+  {
+   "id": 1,
+   "sensor": "temperatura",
+   "umbral_min": null,
+   "umbral_max": 30,
+   "consecutivas": 3,
+   "severidad": "advertencia",
+   "nombre": "Temperatura"
+  },
+  {
+   "id": 2,
+   "sensor": "temperatura",
+   "umbral_min": null,
+   "umbral_max": 36,
+   "consecutivas": 3,
+   "severidad": "critica",
+   "nombre": "Temperatura"
+  }
+ ],
+ "modelo": {
+  "inversionTotal": 173922.93,
+  "prestamo": 60000,
+  "puntoEquilibrio": 340,
+  "clientesPlan2027": 960,
+  "economico": [
+   [
+    "2026",
+    -173922.93,
+    -173922.93
+   ],
+   [
+    "2027",
+    390376.42,
+    216453.49
+   ],
+   [
+    "2028",
+    128708.62,
+    345162.11
+   ],
+   [
+    "2029",
+    148629.1,
+    493791.21
+   ],
+   [
+    "2030",
+    169114.99,
+    662906.2
+   ],
+   [
+    "2031",
+    345848.31,
+    1008754.51
+   ]
+  ],
+  "financiero": [
+   [
+    "2026",
+    -113922.93,
+    -113922.93
+   ],
+   [
+    "2027",
+    325109.9,
+    211186.97
+   ],
+   [
+    "2028",
+    128708.62,
+    339895.59
+   ],
+   [
+    "2029",
+    148629.1,
+    488524.69
+   ],
+   [
+    "2030",
+    169114.99,
+    657639.68
+   ],
+   [
+    "2031",
+    345848.31,
+    1003487.99
+   ]
+  ]
+ }
+}

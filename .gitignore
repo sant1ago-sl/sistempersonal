@@ -1,0 +1,16 @@
+web/data/
+node_modules/
+camara/modelos/
+camara/__pycache__/
+**/build/
+**/.dart_tool/
+
+monsterasp.zip
+video/salida/
+*.db
+*.db-wal
+*.db-shm
+**/.gradle/
+**/local.properties
+*.apk
+logs/

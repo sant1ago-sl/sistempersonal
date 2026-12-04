@@ -1,0 +1,9 @@
+{
+  "name": "SistemPersonal",
+  "short_name": "SistemPersonal",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4f7f8",
+  "theme_color": "#10324f",
+  "icons": [{ "src": "/icono.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
